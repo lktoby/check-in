@@ -51,9 +51,30 @@ JWT 検証は `supabase/config.toml` の `verify_jwt = false` で切っている
 `?test=1` のテストモード（`Feature/test-mode`）は別の Supabase プロジェクトに接続し、`test-senior-001` のような仮のユーザーIDを使う。
 LINE のユーザーIDの形（`U` + 32桁）でない ID は、送信前に自動で除く（`skipped` として数える）ので、混ざっていても他の人への送信は止まらない。
 
-## cron の登録（SQL Editor で実行）
+## cron の登録（SQL Editor で実行・Administrator 以上）
 
-先に Vault に `project_url`（`https://xxxx.supabase.co`）と `cron_secret`（`CRON_SECRET` と同じ値）を登録しておく。
+Developer 権限では拡張機能の有効化や Vault の登録ができないので、Administrator 以上の人が行う。
+
+### 1. 拡張機能を有効にする
+
+ダッシュボードの「Database → Extensions」で `pg_cron` と `pg_net` を有効にする（SQL なら次の2行）。
+
+```sql
+CREATE EXTENSION IF NOT EXISTS pg_cron;
+CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;
+```
+
+### 2. Vault に URL と合言葉を登録する
+
+`<CRON_SECRET>` は Edge Function のシークレット `CRON_SECRET` と同じ値（チャットや GitHub に貼らない）。
+
+```sql
+SELECT vault.create_secret('https://enrpkmwoqckabbngkspd.supabase.co', 'project_url');
+SELECT vault.create_secret('<CRON_SECRET>', 'cron_secret');
+```
+
+### 3. ジョブを登録する
+
 pg_cron は UTC なので、日本時間 8:00 は 23:00 UTC。
 
 ```sql
@@ -83,11 +104,37 @@ SELECT cron.schedule('overdue-alert', '5 * * * *', $$
 $$);
 ```
 
+### 4. 動いているか確認する
+
+```sql
+-- 登録されたジョブ（2件、active = true）
+SELECT jobid, jobname, schedule, active FROM cron.job;
+
+-- 実行の記録（毎時5分を過ぎたら overdue-alert の行が増える。status = succeeded）
+SELECT jobid, status, return_message, start_time FROM cron.job_run_details ORDER BY start_time DESC LIMIT 5;
+
+-- 関数の応答（status_code = 200。401 なら cron_secret が CRON_SECRET と違う）
+SELECT id, status_code, content, created FROM net._http_response ORDER BY created DESC LIMIT 5;
+```
+
+### 止めるとき
+
+```sql
+SELECT cron.unschedule('daily-checkin-reminder');
+SELECT cron.unschedule('overdue-alert');
+```
+
 ## 手動テスト
 
 ```sh
-curl -X POST "https://xxxx.supabase.co/functions/v1/daily-checkin-reminder" -H "x-cron-secret: <CRON_SECRET>"
+curl -X POST "https://xxxx.supabase.co/functions/v1/daily-checkin-reminder" -H "x-cron-secret: <CRON_SECRET>" -H "Content-Type: application/json" -d '{"dry_run": true}'
 curl -X POST "https://xxxx.supabase.co/functions/v1/overdue-alert" -H "x-cron-secret: <CRON_SECRET>"
+```
+
+テスト用の指定（ボディの JSON）: `dry_run`（送らずに対象だけ返す）/ `only`（受け取る人の名前の配列）/ `overdue_hours`（overdue-alert のしきい値を一時的に上書き）。詳しくは `_shared/testOptions.ts`。
+```sh
+# 例: 見守る側「陽輝」にだけ、しきい値0時間で見守り通知を送る
+curl -X POST "https://xxxx.supabase.co/functions/v1/overdue-alert" -H "x-cron-secret: <CRON_SECRET>" -H "Content-Type: application/json" -d '{"overdue_hours": 0, "only": ["陽輝"]}'
 ```
 
 家族へ通知するまでの時間は、高齢者ごとの `users.send_notification_days`（登録フォームの「通知までの日数」）× 24時間。
