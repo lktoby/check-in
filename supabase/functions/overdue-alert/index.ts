@@ -14,10 +14,13 @@
 //   LINE_CHANNEL_ACCESS_TOKEN, CRON_SECRET
 //   CHECK_INTERVAL_HOURS … cron の間隔（省略時 1）。cron の設定と必ず揃えること
 //   OVERDUE_HOURS        … テスト用（任意）。設定すると全員のしきい値をこの時間にする
+//
+// 手動テスト用の指定（dry_run / only / overdue_hours）は _shared/testOptions.ts を参照
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { isLineUserId, sendPushMessage } from "../_shared/line.ts";
 import { getLastCheckins, HOUR } from "../_shared/checkin.ts";
+import { filterByName, readTestOptions } from "../_shared/testOptions.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -27,9 +30,9 @@ const supabase = createClient(
 const OVERDUE_HOURS_OVERRIDE = Deno.env.get("OVERDUE_HOURS") ? Number(Deno.env.get("OVERDUE_HOURS")) : null;
 const CHECK_INTERVAL_HOURS = Number(Deno.env.get("CHECK_INTERVAL_HOURS") ?? 1);
 
-/** その高齢者について、何時間チェックインがなければ通知するか */
-function thresholdHours(sendNotificationDays: number | null): number {
-  return OVERDUE_HOURS_OVERRIDE ?? Math.max(1, sendNotificationDays ?? 1) * 24;
+/** その高齢者について、何時間チェックインがなければ通知するか（testHours はテスト用の上書き） */
+function thresholdHours(sendNotificationDays: number | null, testHours: number | null = null): number {
+  return testHours ?? OVERDUE_HOURS_OVERRIDE ?? Math.max(1, sendNotificationDays ?? 1) * 24;
 }
 
 function alertMessage(seniorName: string, hours: number) {
@@ -46,6 +49,8 @@ Deno.serve(async (req) => {
   }
 
   try {
+    const opts = await readTestOptions(req);
+
     // 1. 高齢者の一覧
     const { data: seniors, error } = await supabase
       .from("users")
@@ -54,30 +59,60 @@ Deno.serve(async (req) => {
     if (error) throw error;
 
     // 2. ちょうど今、未チェックインの時間を超えた人を探す
+    //    （テストで overdue_hours を指定したときは「1時間以内」の範囲の制限を外す）
     const lastCheckins = await getLastCheckins(supabase);
     const now = Date.now();
+    const elapsedOf = (s: { line_user_id: string; created_at: string }) =>
+      (now - new Date(lastCheckins.get(s.line_user_id) ?? s.created_at).getTime()) / HOUR;
     const overdue = (seniors ?? []).filter((s) => {
-      const base = lastCheckins.get(s.line_user_id) ?? s.created_at;
-      const elapsedHours = (now - new Date(base).getTime()) / HOUR;
-      const limit = thresholdHours(s.send_notification_days);
-      return elapsedHours >= limit && elapsedHours < limit + CHECK_INTERVAL_HOURS;
-    }) as Senior[];
-    if (overdue.length === 0) return Response.json({ overdue: 0, sent: 0 });
+      const elapsedHours = elapsedOf(s);
+      const limit = thresholdHours(s.send_notification_days, opts.overdueHours);
+      const withinWindow = opts.overdueHours != null || elapsedHours < limit + CHECK_INTERVAL_HOURS;
+      return elapsedHours >= limit && withinWindow;
+    }) as (Senior & { created_at: string })[];
+    if (overdue.length === 0 && !opts.dryRun) return Response.json({ overdue: 0, sent: 0 });
 
-    // 3. その人たちの見守る側を取得（テスト用IDなど、LINE のユーザーIDでない見守る側は除く）
+    // 3. その人たちの見守る側を取得し、名前を付ける
     const { data: relations, error: relError } = await supabase
       .from("relationships")
       .select("senior_id, guardian_id")
       .in("senior_id", overdue.map((s) => s.line_user_id));
     if (relError) throw relError;
-    const sendable = (relations ?? []).filter((r) => isLineUserId(r.guardian_id));
 
-    // 4. 見守る側に1人ずつ送る（1人が失敗しても他の人には送る）
+    const guardianIds = [...new Set((relations ?? []).map((r) => r.guardian_id as string))];
+    const { data: guardianRows, error: gError } = guardianIds.length > 0
+      ? await supabase.from("users").select("line_user_id, name").in("line_user_id", guardianIds)
+      : { data: [], error: null };
+    if (gError) throw gError;
+    const guardianName = new Map((guardianRows ?? []).map((g) => [g.line_user_id as string, g.name as string]));
+
+    // テストで only の指定があれば、その名前の見守る側だけ
+    const targetRelations = filterByName(relations ?? [], opts.only, (r) => guardianName.get(r.guardian_id) ?? null);
     const byId = new Map(overdue.map((s) => [s.line_user_id, s] as const));
+
+    if (opts.dryRun) {
+      return Response.json({
+        dry_run: true,
+        overdue: overdue.map((s) => ({
+          senior: s.name,
+          elapsed_hours: Math.round(elapsedOf(s) * 10) / 10,
+          threshold_hours: thresholdHours(s.send_notification_days, opts.overdueHours),
+          guardians: targetRelations
+            .filter((r) => r.senior_id === s.line_user_id)
+            .map((r) => ({ name: guardianName.get(r.guardian_id) ?? null, sendable: isLineUserId(r.guardian_id) })),
+        })),
+      });
+    }
+
+    // 4. 見守る側に1人ずつ送る（テスト用IDなど、LINE のユーザーIDでない見守る側は除く。1人が失敗しても他の人には送る）
+    const sendable = targetRelations.filter((r) => isLineUserId(r.guardian_id));
     const results = await Promise.allSettled(
       sendable.map((r) => {
         const s = byId.get(r.senior_id)!;
-        return sendPushMessage(r.guardian_id, alertMessage(s.name, thresholdHours(s.send_notification_days)));
+        return sendPushMessage(
+          r.guardian_id,
+          alertMessage(s.name, thresholdHours(s.send_notification_days, opts.overdueHours)),
+        );
       }),
     );
     const failed = results.filter((r) => r.status === "rejected") as PromiseRejectedResult[];
@@ -92,7 +127,7 @@ Deno.serve(async (req) => {
       overdue: overdue.length,
       sent: results.length - failed.length,
       failed: failed.length,
-      skipped: (relations ?? []).length - sendable.length,
+      skipped: targetRelations.length - sendable.length,
       no_guardian: noGuardian.length,
     });
   } catch (e) {
