@@ -20,7 +20,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { isLineUserId, sendPushMessage } from "../_shared/line.ts";
 import { getLastCheckins, HOUR } from "../_shared/checkin.ts";
-import { filterByName, readTestOptions } from "../_shared/testOptions.ts";
+import { filterByName, InvalidTestOptionsError, readTestOptions } from "../_shared/testOptions.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -131,6 +131,7 @@ Deno.serve(async (req) => {
       no_guardian: noGuardian.length,
     });
   } catch (e) {
+    if (e instanceof InvalidTestOptionsError) return Response.json({ error: e.message }, { status: 400 });
     return Response.json({ error: (e as Error).message }, { status: 500 });
   }
 });

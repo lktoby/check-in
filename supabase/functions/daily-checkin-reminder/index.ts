@@ -15,7 +15,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { isLineUserId, requireEnv, sendMulticast } from "../_shared/line.ts";
 import { getLastCheckins, jstDaysBetween } from "../_shared/checkin.ts";
-import { filterByName, readTestOptions } from "../_shared/testOptions.ts";
+import { filterByName, InvalidTestOptionsError, readTestOptions } from "../_shared/testOptions.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -76,6 +76,7 @@ Deno.serve(async (req) => {
 
     return Response.json({ targets: ids.length, sent, skipped: ids.length - sent });
   } catch (e) {
+    if (e instanceof InvalidTestOptionsError) return Response.json({ error: e.message }, { status: 400 });
     return Response.json({ error: (e as Error).message }, { status: 500 });
   }
 });

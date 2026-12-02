@@ -15,9 +15,22 @@ export type TestOptions = {
   overdueHours: number | null;
 };
 
+/** ボディが JSON として読めないときのエラー（呼び出し側で 400 を返す） */
+export class InvalidTestOptionsError extends Error {}
+
 export async function readTestOptions(req: Request): Promise<TestOptions> {
-  const body = await req.json().catch(() => ({})) ?? {};
-  const only = Array.isArray(body.only) ? body.only.map(String) : null;
+  // 空のボディは「指定なし」。中身があるのに JSON として読めないときは、
+  // dry_run などの指定が失われたまま本当に送ってしまわないよう、エラーにして止める
+  const text = await req.text();
+  let body: Record<string, unknown> = {};
+  if (text.trim() !== "") {
+    try {
+      body = JSON.parse(text) ?? {};
+    } catch {
+      throw new InvalidTestOptionsError("リクエストボディが JSON として読めません");
+    }
+  }
+  const only = Array.isArray(body.only) ? (body.only as unknown[]).map(String) : null;
   const hours = Number(body.overdue_hours);
   return {
     dryRun: body.dry_run === true,
