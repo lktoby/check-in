@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import liff from "@line/liff";
-import { supabase } from "./supabaseClient";
+import { supabase, isTestMode } from "./supabaseClient";
 import "./App.css";
 import "./base.css";
 import "bootstrap/dist/css/bootstrap.css";
 import RegistrationForm from "./components/RegistrationForm";
 import HomeScreen from "./components/HomeScreen";
 import GuardianLink from "./components/GuardianLink";
+import TestUserSelector from "./components/TestUserSelector";
 
 function App() {
   const [error, setError] = useState("");
@@ -19,10 +20,11 @@ function App() {
   const linkToken = params.get("link");
 
   useEffect(() => {
-    if (linkToken) {
-      setLoading(false);
-      return;
-    }
+    // テストモードまたは招待URLの場合はLIFFを初期化しない
+　　　if (isTestMode || linkToken) {
+  　　　setLoading(false);
+  　　　return;
+　　　}
 
     async function initialize() {
       try {
@@ -56,9 +58,33 @@ function App() {
     initialize();
   }, [linkToken]);
 
-  if (linkToken) return <GuardianLink />;
-  if (loading) return <div className="App"><p>読み込み中...</p></div>;
-  if (error) return <div className="App"><p>{error}</p></div>;
+  // 招待URLから開いた場合
+　　if (linkToken && (!isTestMode || profile)) {
+  　　return <GuardianLink profile={profile} />;
+　　}
+
+// テストモードで、まだユーザーを選択していない場合
+　　if (isTestMode && !profile) {
+  　　return <TestUserSelector onSelect={setProfile} />;
+　　}
+
+// 読み込み中
+　　if (loading) {
+  　　return (
+   　　 <div className="App">
+     　　 <p>読み込み中...</p>
+    　　</div>
+  　　);
+　　}
+
+// エラー表示
+if (error) {
+  return (
+    <div className="App">
+      <p>{error}</p>
+    </div>
+  );
+}
 
   // 登録済みならホーム画面へ
   if (userRecord && !isEditing) {
