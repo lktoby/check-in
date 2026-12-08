@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import liff from "@line/liff";
 import { supabase } from "../supabaseClient";
-import "./GuardianLink.css";
 
 function GuardianLink() {
   const [confirmed, setConfirmed] = useState(false);
@@ -236,7 +235,7 @@ function GuardianLink() {
         )}
 
         <button
-          className="guardian-button"
+          className="btn btn-primary guardian-button"
           disabled={!linkToken || !profile || !inviter || saving || !!error}
           onClick={handleConfirm}
         >

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import liff from "@line/liff";
 import { supabase } from "../supabaseClient";
-import "./RegistrationForm.css";
 
 export default function HomeScreen({
   user,
@@ -157,7 +156,7 @@ export default function HomeScreen({
           </p>
           <button
             type="button"
-            className="secondary-button"
+            className="btn btn-outline-primary secondary-button"
             onClick={onEditProfile}
           >
             登録内容を編集する
@@ -171,7 +170,7 @@ export default function HomeScreen({
             <p>最終チェックイン：{formatDate(lastCheckIn)}</p>
             <button
               type="button"
-              className="primary-button"
+              className="btn btn-primary primary-action"
               onClick={onStartGame}
               disabled={isGeneratingGame}
             >
@@ -182,7 +181,7 @@ export default function HomeScreen({
                 <summary>開発用メニュー</summary>
                 <button
                   type="button"
-                  className="secondary-button"
+                  className="btn btn-outline-primary secondary-button"
                   onClick={onGenerateTestGame}
                   disabled={isGeneratingGame}
                 >
@@ -199,7 +198,7 @@ export default function HomeScreen({
             {error && (
               <button
                 type="button"
-                className="primary-button"
+                className="btn btn-primary primary-action"
                 onClick={onRetryCheckIn}
                 disabled={isCheckingIn}
               >
@@ -241,7 +240,7 @@ export default function HomeScreen({
           </p>
           <button
             type="button"
-            className="secondary-button"
+            className="btn btn-outline-primary secondary-button"
             onClick={generateInviteUrl}
           >
             連携用URLを発行する
@@ -250,14 +249,14 @@ export default function HomeScreen({
           {inviteUrl && (
             <div className="code-card">
               <div className="code-row">
-                <input value={inviteUrl} readOnly />
-                <button type="button" className="copy-button" onClick={copyUrl}>
+                <input className="form-control" value={inviteUrl} readOnly />
+                <button type="button" className="btn btn-primary copy-button" onClick={copyUrl}>
                   {copied ? "コピー済み ✓" : "URLをコピー"}
                 </button>
               </div>
               <button
                 type="button"
-                className="secondary-button"
+                className="btn btn-outline-primary secondary-button"
                 onClick={shareToLine}
               >
                 LINEで共有

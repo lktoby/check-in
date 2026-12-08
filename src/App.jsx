@@ -11,9 +11,6 @@ import HomeScreen from "./components/HomeScreen";
 import RegistrationForm from "./components/RegistrationForm";
 import GuardianLink from "./components/GuardianLink";
 import { chooseLocalGameType, requestDailyGame } from "./services/gameGenerator";
-import "./App.css";
-import "./base.css";
-import "bootstrap/dist/css/bootstrap.css";
 
 function App() {
   const [message, setMessage] = useState("");

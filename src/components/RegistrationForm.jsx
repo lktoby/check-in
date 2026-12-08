@@ -1,7 +1,6 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../supabaseClient";
-import "./RegistrationForm.css";
 import liff from "@line/liff";
 
 const prefectures = [
@@ -252,7 +251,7 @@ function RegistrationForm({ profile,initialUser, onComplete }) {
           </p>
           <button
             type="button"
-            className="primary-button"
+            className="btn btn-primary registration-submit"
             onClick={() => onComplete && onComplete(savedUser)}
           >
             ホーム画面へ進む →
@@ -260,7 +259,7 @@ function RegistrationForm({ profile,initialUser, onComplete }) {
 
           <button
             type="button"
-            className="primary-button"
+            className="btn btn-primary registration-submit"
             onClick={() => setCompleted(false)}
           >
             入力画面に戻る
@@ -356,6 +355,7 @@ function RegistrationForm({ profile,initialUser, onComplete }) {
             <label className="registration-field">
               <span>都道府県</span>
               <select
+                className="form-control"
                 value={prefecture}
                 onChange={handlePrefectureChange}
                 required
@@ -372,6 +372,7 @@ function RegistrationForm({ profile,initialUser, onComplete }) {
             <label className="registration-field">
               <span>市区町村</span>
               <select
+                className="form-control"
                 value={city}
                 onChange={(event) => setCity(event.target.value)}
                 disabled={!prefecture || loadingCities || !!cityError}
@@ -414,7 +415,7 @@ function RegistrationForm({ profile,initialUser, onComplete }) {
 
             <button
               type="button"
-              className="secondary-button"
+              className="btn btn-outline-primary secondary-button"
               onClick={generateCode}
             >
               連携用URLを発行する
@@ -426,6 +427,7 @@ function RegistrationForm({ profile,initialUser, onComplete }) {
 
                 <div className="code-row">
                   <input
+                    className="form-control"
                     aria-label="連携用URL"
                     value={code}
                     readOnly
@@ -433,7 +435,7 @@ function RegistrationForm({ profile,initialUser, onComplete }) {
 
                   <button
                     type="button"
-                    className="copy-button"
+                    className="btn btn-primary copy-button"
                     onClick={copyCode}
                   >
                     {copied ? "コピー済み ✓" : "URLをコピー"}
@@ -442,7 +444,7 @@ function RegistrationForm({ profile,initialUser, onComplete }) {
 
                 <button
                   type="button"
-                  className="secondary-button"
+                  className="btn btn-outline-primary secondary-button"
                   onClick={shareToLine}
                 >
                   LINEで共有
@@ -459,7 +461,7 @@ function RegistrationForm({ profile,initialUser, onComplete }) {
             
           </section>
 
-          <button type="submit" className="primary-button">
+          <button type="submit" className="btn btn-primary registration-submit">
             登録内容を確認する　→
           </button>
         </form>

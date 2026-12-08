@@ -6,9 +6,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff8f3;
-  color: #4b5148;
-  font-family: "M PLUS Rounded 1c", "Noto Sans JP", sans-serif;
+  background: var(--bg-page);
+  color: var(--text-main);
+  font-family: var(--font-main);
   font-size: 16px;
   line-height: 1.9;
 }
@@ -18,10 +18,10 @@
   width: 100%;
   max-width: 480px;
   padding: 32px 26px;
-  background: #fffefa;
-  border: 2px solid #d9dfcf;
+  background: var(--bg-card);
+  border: 2px solid var(--line);
   border-radius: 26px 22px 28px 20px;
-  box-shadow: 0 5px 0 #e9e8dc;
+  box-shadow: var(--shadow-card);
   text-align: center;
 }
 
@@ -33,15 +33,15 @@
   height: 68px;
   margin: 0 auto 12px;
   border-radius: 50%;
-  background: #e3efdf;
-  color: #53805c;
+  background: var(--bg-accent-light);
+  color: var(--green-dark);
   font-size: 36px;
   font-weight: 700;
 }
 
 .guardian-subtitle {
   margin: 0 0 8px;
-  color: #819477;
+  color: var(--green-muted);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.18em;
@@ -49,7 +49,7 @@
 
 .guardian-card h1 {
   margin: 0 0 16px;
-  color: #435b49;
+  color: var(--green-dark);
   font-size: 25px;
   font-weight: 800;
   line-height: 1.6;
@@ -64,14 +64,14 @@
   padding: 18px;
   margin-bottom: 22px;
   border-radius: 16px;
-  background: #f2f5eb;
+  background: var(--bg-soft);
   text-align: left;
 }
 
 .guardian-info-title {
   margin: 0 0 8px;
   font-weight: 800;
-  color: #526d50;
+  color: var(--green-dark);
 }
 
 .guardian-info-title span {
@@ -89,7 +89,7 @@
   gap: 14px;
   padding: 16px;
   margin-bottom: 10px;
-  border: 1px solid #e7e4d8;
+  border: 1px solid var(--line);
   border-radius: 16px;
   text-align: left;
 }
@@ -102,14 +102,14 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: #f9e9df;
-  color: #a36d50;
+  background: var(--bg-peach-light);
+  color: var(--text-warning);
   font-size: 25px;
 }
 
 .guardian-label {
   margin: 0;
-  color: #85877d;
+  color: var(--text-sub);
   font-size: 13px;
 }
 
@@ -121,7 +121,7 @@
 
 .guardian-note {
   margin: 10px 0 20px;
-  color: #85877d;
+  color: var(--text-sub);
   font-size: 12px;
   text-align: left;
 }
@@ -130,8 +130,8 @@
   padding: 12px;
   margin: 16px 0;
   border-radius: 12px;
-  background: #fff0e9;
-  color: #984f38;
+  background: var(--bg-warning);
+  color: var(--text-warning);
   font-size: 13px;
   text-align: left;
 }
@@ -139,24 +139,15 @@
 .guardian-button {
   width: 100%;
   min-height: 54px;
-  padding: 12px 16px;
-  border: none;
-  border-radius: 15px;
-  background: #66866a;
-  color: white;
-  font: inherit;
-  font-weight: 800;
-  cursor: pointer;
 }
 
 .guardian-button:disabled {
-  background: #c4c9bd;
   cursor: not-allowed;
 }
 
 .guardian-footer {
   margin: 22px 0 0;
-  color: #87947e;
+  color: var(--green-muted);
   font-size: 12px;
 }
 
