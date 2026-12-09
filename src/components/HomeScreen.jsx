@@ -221,7 +221,7 @@ export default function HomeScreen({ user, onEditProfile }) {
         )}
 
         {/* 共通：地域のイベント情報 */}
-        <LocalEvents />
+        <LocalEvents user={user} />
 
         {/* 共通：追加の家族連携 */}
         <section className="registration-section hand-drawn">
