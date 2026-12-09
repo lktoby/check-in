@@ -1,8 +1,8 @@
+import LocalEvents from "./LocalEvents";
 import { useEffect, useState } from "react";
 import liff from "@line/liff";
 import { supabase } from "../supabaseClient";
 import "./RegistrationForm.css";
-import LocalEvents from "./LocalEvents";
 
 export default function HomeScreen({ user, onEditProfile }) {
   const isGuardian = user?.roles?.includes("guardian");
@@ -220,9 +220,6 @@ export default function HomeScreen({ user, onEditProfile }) {
           </section>
         )}
 
-        {/* 共通：地域のイベント情報 */}
-        <LocalEvents />
-
         {/* 共通：追加の家族連携 */}
         <section className="registration-section hand-drawn">
           <h2>☆ 家族を追加連携する</h2>
@@ -257,6 +254,9 @@ export default function HomeScreen({ user, onEditProfile }) {
             </div>
           )}
         </section>
+
+        {/* 共通：地域のイベント情報 */}
+        <LocalEvents />
       </div>
     </main>
   );
