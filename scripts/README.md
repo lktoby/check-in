@@ -34,6 +34,7 @@ node scripts/import-events.mjs data/events-<地域>.json <出典のURL> --sql ev
 
 厚生労働省「[医療情報ネットのオープンデータ](https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iryou/newpage_43373.html)」の
 「病院（施設票）」の zip をダウンロードして展開し、CSV を指定します。半年ごとに更新されます。
+名前に「美容」を含む病院（美容外科）は、見守りアプリの利用者に関係が薄いので取り込みません。
 
 ```sh
 node scripts/import-hospitals.mjs 01-1_hospital_facility_info_YYYYMMDD.csv

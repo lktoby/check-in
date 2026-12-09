@@ -33,8 +33,12 @@ if (!csvPath) {
 
 const records = parseCsv(decodeText(await readSource(csvPath)));
 
+// 見守りアプリの利用者に関係の薄い病院は除く
+const EXCLUDED_NAME = /美容/;
+
 const rows = [];
 let skipped = 0;
+let excluded = 0;
 for (const r of records) {
   const pref = pick(r, "都道府県コード");
   const city = pick(r, "市区町村コード");
@@ -42,6 +46,10 @@ for (const r of records) {
   const name = pick(r, "正式名称");
   if (!pref || !city || !id || !name) {
     skipped++;
+    continue;
+  }
+  if (EXCLUDED_NAME.test(name)) {
+    excluded++;
     continue;
   }
   const lat = Number(pick(r, "所在地座標（緯度）"));
@@ -59,7 +67,7 @@ for (const r of records) {
   });
 }
 
-console.log(`読み込んだ行数: ${records.length} / 登録する病院: ${rows.length}（項目が足りず除いたもの: ${skipped}）`);
+console.log(`読み込んだ行数: ${records.length} / 登録する病院: ${rows.length}（項目が足りず除いたもの: ${skipped} / 美容外科など: ${excluded}）`);
 
 const conflict = ["category", "facility_id"];
 const sqlFile = await writeSqlIfRequested(argv, "local_facilities", rows, conflict);
