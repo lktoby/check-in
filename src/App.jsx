@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import liff from "@line/liff";
-import { supabase } from "./supabaseClient";
 import { ColorMatchGame } from "./games/color";
 import { DailyPromptGame } from "./games/daily";
 import { PickGame } from "./games/pick";
 import { SequenceTapGame } from "./games/sequence";
 import { WordMatchGame } from "./games/wordmatch";
 import { Completion } from "./Completion";
-import HomeScreen from "./components/HomeScreen";
+import { supabase, isTestMode } from "./supabaseClient";
+import "./App.css";
+import "./base.css";
+import "bootstrap/dist/css/bootstrap.css";
 import RegistrationForm from "./components/RegistrationForm";
+import HomeScreen from "./components/HomeScreen";
 import GuardianLink from "./components/GuardianLink";
 import { chooseLocalGameType, requestDailyGame } from "./services/gameGenerator";
+import TestUserSelector from "./components/TestUserSelector";
 
 function App() {
   const [message, setMessage] = useState("");
@@ -42,6 +46,11 @@ function App() {
       setLoading(false);
       return undefined;
     }
+    // テストモードまたは招待URLの場合はLIFFを初期化しない
+　　　if (isTestMode || linkToken) {
+  　　　setLoading(false);
+  　　　return;
+　　　}
 
     let cancelled = false;
 
@@ -213,6 +222,33 @@ function App() {
   if (linkToken) return <GuardianLink />;
   if (loading) return <div className="App"><p>読み込み中...</p></div>;
   if (error && !profile) return <div className="App"><p role="alert">{error}</p></div>;
+  // 招待URLから開いた場合
+　　if (linkToken && (!isTestMode || profile)) {
+  　　return <GuardianLink profile={profile} />;
+　　}
+
+// テストモードで、まだユーザーを選択していない場合
+　　if (isTestMode && !profile) {
+  　　return <TestUserSelector onSelect={setProfile} />;
+　　}
+
+// 読み込み中
+　　if (loading) {
+  　　return (
+   　　 <div className="App">
+     　　 <p>読み込み中...</p>
+    　　</div>
+  　　);
+　　}
+
+// エラー表示
+if (error) {
+  return (
+    <div className="App">
+      <p>{error}</p>
+    </div>
+  );
+}
 
   if (userRecord && isRegistered && !isEditing) {
     return (
