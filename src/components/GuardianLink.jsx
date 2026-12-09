@@ -246,7 +246,7 @@ function GuardianLink({ profile: selectedProfile }) {
         )}
 
         <button
-          className="guardian-button"
+          className="btn btn-primary guardian-button"
           disabled={!linkToken || !profile || !inviter || saving || !!error}
           onClick={handleConfirm}
         >
