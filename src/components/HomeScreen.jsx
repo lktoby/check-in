@@ -1,3 +1,4 @@
+import LocalEvents from "./LocalEvents";
 import { useEffect, useState } from "react";
 import liff from "@line/liff";
 import { supabase } from "../supabaseClient";
@@ -253,6 +254,9 @@ export default function HomeScreen({ user, onEditProfile }) {
             </div>
           )}
         </section>
+
+        {/* 共通：地域のイベント情報 */}
+        <LocalEvents />
       </div>
     </main>
   );

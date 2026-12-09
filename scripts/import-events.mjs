@@ -1,4 +1,3 @@
-
 import { createClient } from "@supabase/supabase-js";
 import { readFile } from "node:fs/promises";
 import "dotenv/config";
