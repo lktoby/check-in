@@ -11,6 +11,7 @@ import HomeScreen from "./components/HomeScreen";
 import RegistrationForm from "./components/RegistrationForm";
 import GuardianLink from "./components/GuardianLink";
 import { chooseLocalGameType, requestDailyGame } from "./services/gameGenerator";
+import { getCheckInWindowStart } from "./utils/checkinEligibility";
 
 function App() {
   const [message, setMessage] = useState("");
@@ -101,7 +102,7 @@ function App() {
 
     try {
       if (!fresh) {
-        const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+        const cutoff = getCheckInWindowStart().toISOString();
         const { data: recentCheckIn, error: checkInLookupError } = await supabase
           .from("check_ins")
           .select("created_at")
