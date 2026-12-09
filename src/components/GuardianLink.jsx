@@ -138,18 +138,33 @@ function GuardianLink({ profile: selectedProfile }) {
           ? inviter.line_user_id
           : profile.userId;
 
-      // relationshipsに連携情報を保存
-      const { error: insertError } = await supabase
-        .from("relationships")
-        .insert({
-          senior_id: seniorId,
-          guardian_id: guardianId,
-          relationship_type: "family",
-        });
+      // すでに同じ2人が連携しているか確認
+      const { data: existingRelationship, error: checkError } =
+        await supabase
+          .from("relationships")
+          .select("senior_id")
+          .eq("senior_id", seniorId)
+          .eq("guardian_id", guardianId)
+          .maybeSingle();
 
-      if (insertError) throw insertError;
+      if (checkError) throw checkError;
 
+      // まだ連携していない場合だけ登録
+      if (!existingRelationship) {
+        const { error: insertError } = await supabase
+          .from("relationships")
+          .insert({
+            senior_id: seniorId,
+            guardian_id: guardianId,
+            relationship_type: "family",
+          });
+
+        if (insertError) throw insertError;
+      }
+
+      // 連携済みでも未連携でも完了画面へ
       setConfirmed(true);
+
     } catch (e) {
       console.error(e);
       setError(e.message || "連携に失敗しました。");
